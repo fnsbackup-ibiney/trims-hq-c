@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trims HQ — 採購單生成器</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+:root{--navy:#0f1623;--accent:#5B5BD6;--al:#e8e8f9;--green:#2ecc71;--gbg:#e8f8f0;
+  --tx:#1a2333;--tx2:#4a5568;--tx3:#8a9ab5;--bd:#e2e8f0;--bg:#f6f8fc;--wh:#ffffff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;font-size:14px;}
+nav{background:var(--navy);padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:600;font-size:16px;}
+.logo{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);padding:3px 10px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;}
+main{max-width:960px;margin:0 auto;padding:32px 24px 80px;}
+.upload-zone{background:var(--wh);border:2px dashed var(--bd);border-radius:16px;padding:48px 32px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+.upload-zone:hover,.upload-zone.dg{border-color:var(--accent);background:var(--al);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.uico{width:48px;height:48px;background:var(--al);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;}
+.utitle{font-size:16px;font-weight:600;margin-bottom:6px;}
+.usub{font-size:13px;color:var(--tx3);}
+.uloaded{display:flex;align-items:center;gap:14px;background:var(--gbg);border:1.5px solid var(--green);border-radius:10px;padding:14px 18px;margin-top:12px;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px;}
+.scard{background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+.sval{font-size:26px;font-weight:600;line-height:1;margin-bottom:4px;}
+.sval.a{color:var(--accent);} .sval.g{color:var(--green);}
+.slabel{font-size:12px;color:var(--tx3);}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.sec-t{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.cbadge{background:var(--al);color:var(--accent);font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;font-family:'DM Mono',monospace;}
+.sup-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:28px;}
+.scard2{background:var(--wh);border:1.5px solid var(--bd);border-radius:10px;padding:16px 18px;cursor:pointer;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.08);position:relative;overflow:hidden;}
+.scard2::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--bd);transition:background .15s;}
+.scard2:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.1);}
+.scard2:hover::before,.scard2.sel::before{background:var(--accent);}
+.scard2.sel{border-color:var(--accent);background:#fafaff;}
+.s-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.s-av{width:36px;height:36px;border-radius:9px;background:var(--al);color:var(--accent);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;}
+.s-ck{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;transition:all .15s;}
+.scard2.sel .s-ck{background:var(--accent);border-color:var(--accent);color:#fff;}
+.s-name{font-weight:600;font-size:14px;margin-bottom:4px;margin-top:8px;}
+.s-meta{font-size:12px;color:var(--tx3);display:flex;gap:10px;}
+.s-tag{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:2px 7px;font-size:11px;font-family:'DM Mono',monospace;}
+.s-items{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px;}
+.pill{background:var(--bg);color:var(--tx2);border:1px solid var(--bd);border-radius:20px;padding:2px 8px;font-size:11px;}
+.pill.m{background:var(--al);color:var(--accent);border-color:transparent;}
+.abar{background:var(--wh);border:1px solid var(--bd);border-radius:16px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:20px;}
+.ainfo{flex:1;}
+.atitle{font-weight:600;font-size:15px;margin-bottom:3px;}
+.asub{font-size:12px;color:var(--tx3);}
+.pb{height:3px;background:var(--al);border-radius:2px;margin-top:10px;overflow:hidden;display:none;}
+.pf{height:100%;background:var(--accent);border-radius:2px;transition:width .3s;}
+.bgrp{display:flex;gap:10px;flex-shrink:0;}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;font-family:'DM Sans',sans-serif;text-decoration:none;white-space:nowrap;}
+.bp{background:var(--accent);color:#fff;} .bp:hover{background:#4a4ac4;transform:translateY(-1px);}
+.bp:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.bs{background:var(--wh);color:var(--tx);border:1.5px solid var(--bd);}
+.bs:hover{border-color:var(--accent);color:var(--accent);} .bs:disabled{opacity:.4;cursor:not-allowed;}
+.bg2{background:transparent;color:var(--tx3);padding:9px 12px;} .bg2:hover{color:var(--tx);background:var(--bg);}
+.out-list{display:flex;flex-direction:column;gap:8px;}
+.out-item{background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:14px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);animation:si .2s ease;}
+@keyframes si{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.out-ico{width:36px;height:36px;background:var(--gbg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.out-info{flex:1;min-width:0;}
+.out-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.out-meta{font-size:11px;color:var(--tx3);margin-top:2px;}
+.empty{text-align:center;padding:56px 32px;background:var(--wh);border:1.5px dashed var(--bd);border-radius:16px;}
+.eico{font-size:40px;margin-bottom:14px;opacity:.4;}
+.etitle{font-size:15px;font-weight:600;color:var(--tx2);margin-bottom:6px;}
+.esub{font-size:13px;color:var(--tx3);}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 4px 24px rgba(0,0,0,.2);animation:ti .3s ease;z-index:1000;}
+@keyframes ti{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.hidden{display:none!important;}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand"><div class="logo">📋</div>Trims HQ</div>
+  <span class="badge">採購單生成器 v3.0</span>
+</nav>
+<main>
+  <div style="margin-bottom:32px">
+    <label class="upload-zone" id="UZ">
+      <input type="file" id="FI" accept=".xlsx,.xls">
+      <div class="uico">📂</div>
+      <div class="utitle">上傳定價表</div>
+      <div class="usub">拖曳或點擊選擇 .xlsx 檔案（80201定价表_内部看_.xlsx）</div>
+    </label>
+    <div id="UL" class="hidden">
+      <div class="uloaded">
+        <span style="font-size:24px;flex-shrink:0">✅</span>
+        <div style="flex:1"><div style="font-weight:600;font-size:14px" id="LN"></div><div style="font-size:12px;color:var(--tx3);margin-top:2px" id="LM"></div></div>
+        <button class="btn bg2" onclick="resetAll()">重新上傳</button>
+      </div>
+    </div>
+  </div>
+  <div class="stats hidden" id="ST">
+    <div class="scard"><div class="sval a" id="v1">0</div><div class="slabel">供應商數</div></div>
+    <div class="scard"><div class="sval" id="v2">0</div><div class="slabel">料件行數</div></div>
+    <div class="scard"><div class="sval" id="v3">0</div><div class="slabel">已選擇</div></div>
+    <div class="scard"><div class="sval g" id="v4">0</div><div class="slabel">已生成</div></div>
+  </div>
+  <div id="SS" class="hidden">
+    <div class="sec-hd">
+      <div class="sec-t">供應商列表<span class="cbadge" id="SC">0</span></div>
+      <div class="bgrp"><button class="btn bg2" onclick="selAll()">全選</button><button class="btn bg2" onclick="clrAll()">清除</button></div>
+    </div>
+    <div class="sup-grid" id="SG"></div>
+  </div>
+  <div class="abar hidden" id="AB">
+    <div class="ainfo">
+      <div class="atitle" id="AT">選擇供應商後即可生成</div>
+      <div class="asub">每個供應商輸出一份獨立採購單，格式與原始模板完全一致</div>
+      <div class="pb" id="PB"><div class="pf" id="PF" style="width:0%"></div></div>
+    </div>
+    <div class="bgrp">
+      <button class="btn bs" id="GSB" onclick="genSel()" disabled>⬇ 生成已選擇</button>
+      <button class="btn bp" onclick="genAll()">⬇ 生成全部</button>
+    </div>
+  </div>
+  <div class="hidden" id="OS">
+    <div class="sec-hd" style="margin-bottom:14px">
+      <div class="sec-t">生成結果<span class="cbadge" id="OC">0</span></div>
+    </div>
+    <div class="out-list" id="OL"></div>
+  </div>
+  <div class="empty" id="ES">
+    <div class="eico">📋</div>
+    <div class="etitle">上傳定價表開始使用</div>
+    <div class="esub">自動依供應商分組，生成格式完全一致的採購單</div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.3.0/dist/exceljs.min.js"></script>
+<script>
+var supMap={}, selSet=new Set();
+var COLS={style:0,name:1,supplier:2,custCode:3,color:4,qty:5,spec:6,usage:7,unit:8,preSample:10};
+function extractPrice(row){
+  var c=row[14];
+  if(c===null||c===undefined||c==='') return null;
+  if(typeof c==='number'&&c!==0) return c;
+  if(typeof c==='string'){var m=c.trim().match(/^(\d+\.?\d*)/);if(m)return parseFloat(m[1]);}
+  return null;
+}
+// extractRemark removed - using getRowRemark per-row instead
+function getRowRemark(src){
+  // Combine all remark sources for this row (col13 short note + col14/15 long string + col16)
+  var parts = [];
+  // col13: short internal note like '有备用扣'
+  if(src.c13 && typeof src.c13==='string' && src.c13.trim()) parts.push(src.c13.trim());
+  // col14: only if it's a long non-numeric string (e.g. 新富威 "0.8元/米...")
+  if(src.c14 && typeof src.c14==='string' && src.c14.length>5 && isNaN(parseFloat(src.c14.trim().charAt(0)+src.c14.trim().charAt(1)))){
+    // It's a long descriptive string, not a price - but 新富威 starts with "0.8元/米..." so first chars ARE numeric
+    // Better: if string contains Chinese chars AND is long, it's a remark
+    if(/[\u4e00-\u9fa5]/.test(src.c14) && src.c14.length>8) parts.push(src.c14);
+  }
+  // col15: long non-numeric string (e.g. 上海SAB "起订量...")
+  if(src.c15 && typeof src.c15==='string' && src.c15.length>5 && /[\u4e00-\u9fa5]/.test(src.c15)){
+    if(parts.indexOf(src.c15)<0) parts.push(src.c15);
+  }
+  // col16: explicit remark (e.g. "模具100元", "起订量...", "￥30.00喷漆费")
+  if(src.c16 && typeof src.c16==='string' && src.c16.trim()){
+    if(parts.indexOf(src.c16)<0) parts.push(src.c16);
+  }
+  return parts.join('；');
+}
+
+// Upload
+var uz=document.getElementById('UZ');
+uz.addEventListener('dragover',function(e){e.preventDefault();uz.classList.add('dg');});
+uz.addEventListener('dragleave',function(){uz.classList.remove('dg');});
+uz.addEventListener('drop',function(e){e.preventDefault();uz.classList.remove('dg');var f=e.dataTransfer.files[0];if(f)loadFile(f);});
+document.getElementById('FI').addEventListener('change',function(){if(this.files[0])loadFile(this.files[0]);});
+
+function loadFile(file){
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var wb=XLSX.read(ev.target.result,{type:'array'});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var raw=XLSX.utils.sheet_to_json(ws,{header:1,defval:null});
+      var merges=ws['!merges']||[];
+      expandMerges(raw,merges);
+      parse(raw,file.name);
+    }catch(e){toast('解析失敗：'+e.message);}
+  };
+  r.readAsArrayBuffer(file);
+}
+
+// Propagate merged cell values to all covered cells for remark columns (13-16)
+function expandMerges(raw,merges){
+  merges.forEach(function(m){
+    var r1=m.s.r,r2=m.e.r,c1=m.s.c,c2=m.e.c;
+    if(c2<13||c1>16) return;
+    var topVal=(raw[r1]&&raw[r1][c1])!=null?raw[r1][c1]:null;
+    if(topVal==null) return;
+    for(var rr=r1;rr<=r2;rr++){
+      if(!raw[rr]){raw[rr]=[];}
+      for(var cc=Math.max(c1,13);cc<=Math.min(c2,16);cc++){
+        if(raw[rr][cc]==null) raw[rr][cc]=topVal;
+      }
+    }
+  });
+}
+
+function parse(raw,fname){
+  supMap={};
+  var cur={style:'',name:'',supplier:'',custCode:''};
+  for(var i=11;i<raw.length;i++){
+    var row=raw[i];
+    if(!row||!row.some(function(v){return v!=null;})) continue;
+    var v0=row[0]?String(row[0]).trim():'';
+    var v1=row[1]?String(row[1]).trim():'';
+    if(['出口欧盟','注：','1.','2.','3.'].some(function(s){return v0.startsWith(s)||v1.startsWith(s);})) continue;
+    function g(c){return row[c]!=null?String(row[c]).trim():'';}
+    function gv(c){return row[c]!=null?row[c]:'';}
+    if(g(COLS.style))    cur.style    =g(COLS.style);
+    if(g(COLS.name))     cur.name     =g(COLS.name);
+    if(g(COLS.supplier)) cur.supplier =g(COLS.supplier);
+    if(g(COLS.custCode)) cur.custCode =g(COLS.custCode);
+    if(!cur.supplier||cur.supplier==='nan') continue;
+    if(!cur.name||cur.name==='nan') continue;
+    if(!supMap[cur.supplier]) supMap[cur.supplier]=[];
+    supMap[cur.supplier].push({
+      style:cur.style,name:cur.name,custCode:cur.custCode,
+      color:g(COLS.color),qty:gv(COLS.qty),spec:g(COLS.spec),
+      usage:gv(COLS.usage),unit:g(COLS.unit),totalOrder:gv(9),
+      preSample:gv(COLS.preSample),price:extractPrice(row),
+      remarkSrc:{c13:row[13],c14:row[14],c15:row[15],c16:row[16]},isNewItem:!!(row[1])
+    });
+  }
+  var keys=Object.keys(supMap);
+  if(!keys.length){toast('未找到供應商資料');return;}
+  var total=keys.reduce(function(s,k){return s+supMap[k].length;},0);
+  document.getElementById('UZ').classList.add('hidden');
+  document.getElementById('UL').classList.remove('hidden');
+  document.getElementById('LN').textContent=fname;
+  document.getElementById('LM').textContent=keys.length+' 個供應商 · '+total+' 筆料件';
+  document.getElementById('ES').classList.add('hidden');
+  ['ST','SS','AB'].forEach(function(id){document.getElementById(id).classList.remove('hidden');});
+  document.getElementById('v1').textContent=keys.length;
+  document.getElementById('v2').textContent=total;
+  document.getElementById('SC').textContent=keys.length;
+  renderGrid(); updateBar();
+  toast('✅ 成功載入 '+keys.length+' 個供應商');
+}
+
+function renderGrid(){
+  var g=document.getElementById('SG'); g.innerHTML='';
+  Object.entries(supMap).forEach(function(entry){
+    var sup=entry[0],rows=entry[1];
+    var init=sup.replace(/[^\u4e00-\u9fa5a-zA-Z]/g,'').slice(0,2).toUpperCase()||sup.slice(0,2);
+    var items=rows.reduce(function(a,r){if(a.indexOf(r.name)<0)a.push(r.name);return a;},[]);
+    var shown=items.slice(0,4),more=items.length-shown.length;
+    var card=document.createElement('div');
+    card.className='scard2'+(selSet.has(sup)?' sel':'');
+    card.onclick=function(){toggle(sup);};
+    card.innerHTML='<div class="s-hd"><div class="s-av">'+init+'</div><div class="s-ck">'+(selSet.has(sup)?'✓':'')+'</div></div>'
+      +'<div class="s-name">'+sup+'</div>'
+      +'<div class="s-meta"><span class="s-tag">'+rows.length+' 筆</span><span class="s-tag">'+items.length+' 品項</span></div>'
+      +'<div class="s-items">'+shown.map(function(n){return '<span class="pill">'+n+'</span>';}).join('')
+      +(more>0?'<span class="pill m">+'+more+'</span>':'')+'</div>';
+    g.appendChild(card);
+  });
+}
+function toggle(sup){if(selSet.has(sup))selSet.delete(sup);else selSet.add(sup);renderGrid();updateBar();}
+function selAll(){Object.keys(supMap).forEach(function(k){selSet.add(k);});renderGrid();updateBar();}
+function clrAll(){selSet.clear();renderGrid();updateBar();}
+function updateBar(){
+  var n=selSet.size;
+  document.getElementById('v3').textContent=n;
+  document.getElementById('GSB').disabled=n===0;
+  if(n>0){
+    var total=Array.from(selSet).reduce(function(s,k){return s+supMap[k].length;},0);
+    document.getElementById('AT').textContent='已選擇 '+n+' 個供應商，共 '+total+' 筆料件';
+  } else {
+    document.getElementById('AT').textContent='選擇供應商後即可生成';
+  }
+}
+
+function genSel(){genKeys(Array.from(selSet));}
+function genAll(){genKeys(Object.keys(supMap));}
+
+async function genKeys(keys){
+  var list=document.getElementById('OL'); list.innerHTML='';
+  document.getElementById('OS').classList.remove('hidden');
+  document.getElementById('OC').textContent=keys.length;
+  var pb=document.getElementById('PB'),pf=document.getElementById('PF');
+  pb.style.display='block'; pf.style.width='0%';
+  var ok=0;
+  for(var i=0;i<keys.length;i++){
+    var sup=keys[i];
+    pf.style.width=((i/keys.length)*100)+'%';
+    try{
+      var blob=await buildXlsx(sup,supMap[sup]);
+      var url=URL.createObjectURL(blob);
+      var fname='採購單_'+sup+'_80201款.xlsx';
+      var item=document.createElement('div'); item.className='out-item';
+      item.innerHTML='<div class="out-ico">📄</div>'
+        +'<div class="out-info"><div class="out-name">'+fname+'</div>'
+        +'<div class="out-meta">'+supMap[sup].length+' 筆料件</div></div>'
+        +'<a href="'+url+'" download="'+fname+'"><button class="btn bp" style="padding:7px 14px;font-size:12px">⬇ 下載</button></a>';
+      list.appendChild(item); ok++;
+    }catch(e){toast('❌ '+sup+' 失敗: '+e.message);console.error(e);}
+  }
+  pf.style.width='100%';
+  setTimeout(function(){pb.style.display='none';pf.style.width='0%';},800);
+  document.getElementById('v4').textContent=ok;
+  document.getElementById('OS').scrollIntoView({behavior:'smooth',block:'nearest'});
+  toast('✅ 成功生成 '+ok+' 份採購單');
+}
+
+// ExcelJS builder — pixel-accurate, all borders/formats corrected
+async function buildXlsx(supplierName, rows){
+  var wb=new ExcelJS.Workbook();
+  var ws=wb.addWorksheet('辅料');
+  var d=new Date();
+  var dateStr=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+
+  function F(name,size,bold){return{name:name,size:size||11,bold:!!bold};}
+  function A(h,v,w){return{horizontal:h||'center',vertical:v||'middle',wrapText:!!w};}
+  function SD(s){return s?{style:s}:{};}
+  function BD(t,b,l,r){return{top:SD(t),bottom:SD(b),left:SD(l),right:SD(r)};}
+  var YELLOW={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};
+  var FMT_PRICE  ='"￥"#,##0.00;[Red]"￥"\\-#,##0.00';
+  var FMT_AMOUNT ='0.00_);[Red]\\(0.00\\)';
+  var FMT_INT    ='0';
+  var FMT_TEXT   ='@';
+
+  function SC(addr,val,f,a,b,fill,fmt){
+    var c=ws.getCell(addr);
+    if(val!==undefined) c.value=val;
+    if(f) c.font=f;
+    if(a) c.alignment=a;
+    if(b) c.border=b;
+    if(fill) c.fill=fill;
+    if(fmt) c.numFmt=fmt;
+    return c;
+  }
+  function FORMULA(addr,formula,f,a,b,fill,fmt){
+    var c=ws.getCell(addr);
+    c.value={formula:formula};
+    if(f) c.font=f;
+    if(a) c.alignment=a;
+    if(b) c.border=b;
+    if(fill) c.fill=fill;
+    if(fmt) c.numFmt=fmt;
+    return c;
+  }
+  // Apply border only (no value change)
+  function SB(addr,b){var c=ws.getCell(addr);if(b)c.border=b;}
+
+  // Column widths
+  [7.125,13.675,9.375,31.725,8.125,11.625,6.25,4.625,8.5,8.75,14.975,15.325,31.625]
+  .forEach(function(w,i){ws.getColumn(i+1).width=w;});
+
+  // Row heights
+  [[1,19],[2,19],[5,15],[6,15.75],[9,15],[10,15.75],[11,28.5],[12,23.25],[16,16.5],[19,15],[20,15]]
+  .forEach(function(p){ws.getRow(p[0]).height=p[1];});
+
+  // ── Outer box borders rows 1-4 (left A, right M only) ──
+  for(var r=1;r<=4;r++){
+    SB('A'+r, BD(r===1?'medium':null, null,'medium',null));
+    SB('M'+r, BD(r===1?'medium':null, null,null,'medium'));
+    if(r===1){
+      for(var c2=2;c2<=12;c2++) SB(String.fromCharCode(64+c2)+'1', BD('medium',null,null,null));
+    }
+  }
+
+  // ── Row 5: bottom medium on A-M ──
+  for(var c5=1;c5<=13;c5++){
+    var col5=String.fromCharCode(64+c5);
+    var lft5=c5===1?'medium':null, rgt5=(c5===11||c5===13)?'medium':null;
+    SB(col5+'5', BD(null,'medium',lft5,rgt5));
+  }
+
+  // ── Title row 1 ──
+  SC('A1','嘉善凯翔服饰有限公司订料单',F('宋体',24,true),A('center','middle'),BD('medium',null,'medium',null));
+  ws.mergeCells('A1:I2');
+
+  SC('B3','地址：嘉善县惠民街道闽江路8号8幢',F('宋体',12,true),A('left'));ws.mergeCells('B3:H3');
+  SC('B4','电话：0573-84129933',F('宋体',12,true),A('left'));ws.mergeCells('B4:H4');
+
+  SC('J5','订料日期：',F('宋体',11),A('right','middle'),BD(null,'medium',null,null));
+  SC('K5',dateStr,F('宋体',11),A('center','middle'),BD(null,'medium',null,'medium'));
+  ws.mergeCells('K5:M5');
+
+  // ── Rows 6-9 ──
+  function headerRow(r, bTop, bBot){
+    for(var c=1;c<=13;c++){
+      var lft=(c===1||c===3||c===6||c===9)?( c===1?'medium':'thin' ):null;
+      var rgt=(c===2||c===5||c===8||c===13)?( c===13?'thin':'thin' ):null;
+      // Simpler: left=medium only on A, right=medium only on M col
+      lft = c===1?'medium':'thin';
+      rgt = c===13?'thin':( [2,5,8,12].indexOf(c)>=0?'thin':null );
+      SB(String.fromCharCode(64+c)+r, BD(bTop,bBot,lft,rgt));
+    }
+  }
+
+  SC('A6','供应商',F('宋体',12,true),A(),BD('medium','thin','medium','thin'));ws.mergeCells('A6:B6');
+  SC('C6',supplierName,F('等线',12),A(),BD('medium','thin','thin','thin'));ws.mergeCells('C6:E6');
+  SC('F6','收货人',F('宋体',12,true),A(),BD('medium','thin','thin','thin'));ws.mergeCells('F6:H6');
+  SC('I6','任大鹏',F('等线',11),A(),BD('medium','thin','thin','thin'));ws.mergeCells('I6:M6');
+  // Fill in border for merged interior cols
+  ['D6','E6','G6','H6','J6','K6','L6'].forEach(function(addr){SB(addr,BD('medium','thin',null,null));});
+
+  SC('A7','联系人',F('宋体',12,true),A(),BD('thin','thin','medium','thin'));ws.mergeCells('A7:B7');ws.mergeCells('C7:E7');
+  SC('F7','电  话',F('宋体',12,true),A(),BD('thin','thin','thin','thin'));ws.mergeCells('F7:H7');
+  SC('I7',15588413385,F('等线',11),A(),BD('thin','thin','thin','thin'));ws.mergeCells('I7:M7');
+  ['B7','D7','E7','G7','H7','J7','K7','L7'].forEach(function(addr){SB(addr,BD('thin','thin',null,null));});
+
+  SC('A8','电  话',F('宋体',12,true),A(),BD('thin','thin','medium','thin'));ws.mergeCells('A8:B8');ws.mergeCells('C8:E8');
+  SC('F8','交货期',F('宋体',12,true),A(),BD('thin','thin','thin','thin'));ws.mergeCells('F8:H8');
+  SC('I8',46101,F('等线',11),A(),BD('thin','thin','thin','thin'));ws.mergeCells('I8:M8');
+  ['B8','D8','E8','G8','H8','J8','K8','L8'].forEach(function(addr){SB(addr,BD('thin','thin',null,null));});
+
+  SC('A9','传  真',F('宋体',12,true),A(),BD('thin','double','medium','thin'));ws.mergeCells('A9:B9');ws.mergeCells('C9:E9');
+  SC('F9','交货地点',F('宋体',12,true),A(),BD('thin','double','thin','thin'));ws.mergeCells('F9:H9');
+  SC('I9','山东省威海市环翠区温泉镇昱威路266号',F('等线',11),A(),BD('thin','double','thin','thin'));ws.mergeCells('I9:M9');
+  ['B9','D9','E9','G9','H9','J9','K9','L9'].forEach(function(addr){SB(addr,BD('thin','double',null,null));});
+
+  // ── Row 10 ──
+  SC('A10','FS 大货',F('宋体',12,true),A(),BD(null,null,'medium',null));ws.mergeCells('A10:C10');
+  SB('M10',BD(null,null,null,'medium'));
+
+  // ── Row 11: headers ──
+  ['款号','品名','客户编号','颜色','成品数','规格cm','单耗','单位','总订料数','产前样数量','单价','金额','备注']
+  .forEach(function(h,i){
+    SC(String.fromCharCode(65+i)+'11',h,F('宋体',12,true),
+      A(i===2?'left':'center','middle',true),
+      BD('medium','thin',i===0?'medium':'thin',i===12?'medium':'thin'));
+  });
+
+  // ── Data rows ──
+  var groups=[],curKey=null;
+  rows.forEach(function(r){
+    var key=r.style+'|'+r.name+'|'+r.custCode;
+    if(key!==curKey){groups.push({rows:[]});curKey=key;}
+    groups[groups.length-1].rows.push(r);
+  });
+
+  var rn=12, dataStart=12;
+  for(var gi=0;gi<groups.length;gi++){
+    var gRows=groups[gi].rows, gSize=gRows.length;
+    for(var ri=0;ri<gRows.length;ri++){
+      var r=gRows[ri];
+      ws.getRow(rn).height=ri===0?23.25:20;
+      if(ri===0){
+        if(gSize>1){ws.mergeCells(rn,1,rn+gSize-1,1);ws.mergeCells(rn,2,rn+gSize-1,2);ws.mergeCells(rn,3,rn+gSize-1,3);}
+        SC('A'+rn,r.style||'',F('等线',11),A(),BD(ri===0?'thin':null,ri===gSize-1?'thin':null,'medium','thin'),null,FMT_TEXT);
+        SC('B'+rn,r.name||'',F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'));
+        SC('C'+rn,r.custCode||'',F('Arial',9),A('center','middle',true),BD('thin','thin','thin','thin'));
+        var remark=getRowRemark(r.remarkSrc);
+        SC('M'+rn,remark,F('等线',11),A('left','middle',true),BD('thin','thin','thin','medium'));
+      } else {
+        // Non-first rows: compute remark per-row (may differ from first row due to merges in source)
+        var rRemark=getRowRemark(r.remarkSrc);
+        SC('M'+rn,rRemark,F('等线',11),A('left','middle',true),BD('thin','thin','thin','medium'));
+        // B,C cols in merged area: only bottom border on last row
+        if(ri===gSize-1){
+          SB('B'+rn,BD(null,'thin','thin','thin'));
+          SB('C'+rn,BD(null,'thin','thin','thin'));
+        }
+      }
+      function num(v){return(v!==''&&v!=null)?(isNaN(+v)?v:+v):null;}
+      SC('D'+rn,r.color||'',F('宋体',11),A('center','middle',true),BD('thin','thin','thin','thin'));
+      SC('E'+rn,num(r.qty),F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'),null,FMT_INT);
+      SC('F'+rn,r.spec||'',F('Arial',9),A('center','middle',true),BD('thin','thin','thin','thin'));
+      SC('G'+rn,num(r.usage),F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'));
+      SC('H'+rn,r.unit||'',F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'));
+      SC('I'+rn,num(r.totalOrder),F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'),null,FMT_INT);
+      SC('J'+rn,num(r.preSample),F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'),null,FMT_INT);
+      SC('K'+rn,num(r.price),F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'),null,FMT_PRICE);
+      FORMULA('L'+rn,'K'+rn+'*I'+rn,F('等线',11),A('center','middle',true),BD('thin','thin',null,null),null,FMT_AMOUNT);
+      rn++;
+    }
+  }
+
+  // ── Empty row + total row ──
+  var lastData=rn-1;
+  // Empty row (rn)
+  ws.getRow(rn).height=20;
+  for(var ec=1;ec<=13;ec++){
+    var eb=BD('thin','thin', ec===1?'medium':'thin', ec===13?'medium':'thin');
+    if(ec===12) eb=BD('thin','thin',null,null); // L col: no R border
+    SB(String.fromCharCode(64+ec)+rn, eb);
+  }
+  // Total row (rn+1)
+  var totalRow=rn+1;
+  ws.getRow(totalRow).height=15;
+  for(var tc=1;tc<=13;tc++){
+    var tb=BD('thin','thin', tc===1?'medium':'thin', tc===13?'medium':'thin');
+    SB(String.fromCharCode(64+tc)+totalRow, tb);
+  }
+  FORMULA('L'+totalRow,'SUM(L'+dataStart+':L'+lastData+')',F('等线',11),A('center','middle',true),BD('thin','thin','thin','thin'),YELLOW,FMT_AMOUNT);
+
+  // ── Note section ──
+  var noteRow=totalRow+1;
+  ws.getRow(noteRow).height=16.5;
+  SC('A'+noteRow,'出口欧盟标准 不能含氟化物',F('等线',12),A('center','middle',true),BD(null,'thin','medium','medium'));
+  ws.mergeCells('A'+noteRow+':M'+noteRow);
+
+  var nr=noteRow+1;
+  ws.getRow(nr).height=15;ws.getRow(nr+1).height=15;ws.getRow(nr+2).height=15;
+  SC('A'+nr,'注：',F('宋体',12,true),{vertical:'middle'},BD('medium',null,'medium',null));
+  SC('B'+nr,'1.供货产品须按我公司确认的颜色及品质生产大货；',F('宋体',12,true),{vertical:'middle'},BD('medium',null,null,null));
+  for(var nc=3;nc<=13;nc++) SB(String.fromCharCode(64+nc)+nr,BD('medium',null,null,nc===13?'medium':null));
+  SB('A'+(nr+1),BD(null,null,'medium',null));SB('M'+(nr+1),BD(null,null,null,'medium'));
+  SC('B'+(nr+1),'2.货到后10日内如有数量、品质异议，供应商须退货或换货；',F('宋体',12,true),{vertical:'middle'});
+  SB('A'+(nr+2),BD(null,'medium','medium',null));SB('M'+(nr+2),BD(null,'medium',null,'medium'));
+  for(var nc2=2;nc2<=12;nc2++) SB(String.fromCharCode(64+nc2)+(nr+2),BD(null,'medium',null,null));
+  SC('B'+(nr+2),'3.交货次月10号前请及时对账，并开具13%增值税专用发票，以免影响付款。',F('宋体',12,true),{vertical:'middle'},BD(null,'medium',null,null));
+
+  var buffer=await wb.xlsx.writeBuffer();
+  return new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+function resetAll(){
+  supMap={};selSet.clear();
+  ['UL','ST','SS','AB','OS'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
+  document.getElementById('UZ').classList.remove('hidden');
+  document.getElementById('ES').classList.remove('hidden');
+  document.getElementById('FI').value='';
+}
+function toast(msg){var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove();},3000);}
+</script>
+</body>
+</html>
